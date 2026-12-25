@@ -89,17 +89,26 @@ async def test_second_sync_keeps_the_repository_date(github, db_session):
 
 
 @pytest.mark.parametrize(
-    ("authorization", "status"),
-    [(None, 401), ("Bearer wrong", 401), (f"Bearer {ADMIN_TOKEN}", 200)],
+    ("configured", "authorization", "status"),
+    [
+        (ADMIN_TOKEN, None, 401),
+        (ADMIN_TOKEN, "Bearer wrong", 401),
+        (ADMIN_TOKEN, f"Bearer {ADMIN_TOKEN}", 200),
+        ("short", "Bearer short", 503),
+        (None, f"Bearer {ADMIN_TOKEN}", 503),
+    ],
 )
-def test_only_an_administrator_can_start_a_sync(monkeypatch, authorization, status):
+def test_only_an_administrator_can_start_a_sync(
+    monkeypatch, configured, authorization, status
+):
     calls = []
 
     async def sync(_db):
         calls.append(True)
         return {}
 
-    monkeypatch.setattr(settings, "CONTACT_ADMIN_TOKEN", SecretStr(ADMIN_TOKEN))
+    token = None if configured is None else SecretStr(configured)
+    monkeypatch.setattr(settings, "CONTACT_ADMIN_TOKEN", token)
     monkeypatch.setattr(projects.github_service, "sync_projects_to_database", sync)
     headers = {} if authorization is None else {"Authorization": authorization}
     with TestClient(app) as client:

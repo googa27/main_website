@@ -60,6 +60,9 @@ async def test_put_call_parity(spot: float):
         {"strike_price": 0},
         {"option_type": "straddle"},
         {"volatility": float("nan")},
+        {"spot_price": float("inf")},
+        {"time_to_expiry": float("inf")},
+        {"risk_free_rate": float("nan")},
     ],
 )
 async def test_invalid_option_inputs_are_refused(inputs):
@@ -78,7 +81,13 @@ def test_ollama_address_and_model_come_from_the_environment(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("status", "body"), [(200, {"response": " Model answer "}), (503, {}), (200, {})]
+    ("status", "body"),
+    [
+        (200, {"response": " Model answer "}),
+        (200, {"response": "  \n"}),
+        (200, {}),
+        (503, {}),
+    ],
 )
 async def test_chat_names_the_source_of_its_answer(status: int, body: dict):
     async def generate(_request: web.Request) -> web.Response:
@@ -90,7 +99,7 @@ async def test_chat_names_the_source_of_its_answer(status: int, body: dict):
         service = LocalAIService()
         service.ollama_base_url = str(server.make_url("")).rstrip("/")
         response = await service.chat_with_resume("education")
-    if body:
+    if body.get("response", "").strip():
         assert response.message == "Model answer"
         assert "local_llm" in (response.sources or [])
     else:

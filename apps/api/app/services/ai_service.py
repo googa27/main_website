@@ -37,7 +37,9 @@ def black_scholes_price(
     option_type: str,
 ) -> float:
     """Price a European option on an asset without dividends."""
-    if not all(value > 0 for value in (spot, strike, volatility, time_to_expiry)):
+    if not all(map(math.isfinite, (spot, strike, rate, volatility, time_to_expiry))):
+        raise ValueError("option inputs must be finite")
+    if min(spot, strike, volatility, time_to_expiry) <= 0:
         raise ValueError(
             "spot_price, strike_price, volatility and time_to_expiry must be positive"
         )
@@ -160,9 +162,9 @@ Please provide a helpful, accurate response based on Cristobal's background. Be 
 Response:"""
 
         answer = await self._call_ollama(prompt)
-        if answer:
+        if answer and (text := answer.strip()):
             return ChatResponse(
-                message=answer.strip(),
+                message=text,
                 confidence=0.85,
                 sources=["resume", "experience", "projects", "local_llm"],
             )

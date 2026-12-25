@@ -21,8 +21,9 @@ class Project(Base):
     forks = Column(Integer, default=0)
     topics = Column(Text)  # JSON string of topics
     is_featured = Column(Boolean, default=False)
+    # Both dates describe the repository, so storing a row must not change them.
     created_at = Column(UTCDateTime(), default=utc_now)
-    updated_at = Column(UTCDateTime(), default=utc_now, onupdate=utc_now)
+    updated_at = Column(UTCDateTime(), default=utc_now)
 
 
 class Contact(Base):

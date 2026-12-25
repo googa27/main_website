@@ -21,36 +21,20 @@ class GitHubService:
         }
 
     async def fetch_user_repos(self) -> list[dict[str, Any]]:
-        """Fetch all public repositories for the user"""
-        async with httpx.AsyncClient() as client:
-            url = f"{self.base_url}/users/{self.username}/repos"
-            response = await client.get(url, headers=self.headers)
-            response.raise_for_status()
-            return response.json()
+        """Fetch all public repositories for the user, with their topics."""
+        repos: list[dict[str, Any]] = []
+        url: str | None = f"{self.base_url}/users/{self.username}/repos?per_page=100"
+        async with httpx.AsyncClient(headers=self.headers) as client:
+            while url:
+                response = await client.get(url)
+                response.raise_for_status()
+                repos += response.json()
+                url = response.links.get("next", {}).get("url")
+        return repos
 
-    async def fetch_repo_details(self, repo_name: str) -> dict[str, Any]:
-        """Fetch detailed information about a specific repository"""
-        async with httpx.AsyncClient() as client:
-            url = f"{self.base_url}/repos/{self.username}/{repo_name}"
-            response = await client.get(url, headers=self.headers)
-            response.raise_for_status()
-            return response.json()
-
-    async def fetch_repo_topics(self, repo_name: str) -> list[str]:
-        """Fetch topics for a specific repository"""
-        async with httpx.AsyncClient() as client:
-            url = f"{self.base_url}/repos/{self.username}/{repo_name}/topics"
-            headers = self.headers.copy()
-            headers["Accept"] = "application/vnd.github.mercy-preview+json"
-            response = await client.get(url, headers=headers)
-            response.raise_for_status()
-            data = response.json()
-            return data.get("names", [])
-
-    def transform_repo_data(
-        self, repo_data: dict[str, Any], topics: list[str] | None = None
-    ) -> dict[str, Any]:
+    def transform_repo_data(self, repo_data: dict[str, Any]) -> dict[str, Any]:
         """Transform GitHub repository data to our database format"""
+        topics = repo_data.get("topics") or []
         return {
             "github_id": repo_data["id"],
             "name": repo_data["name"],
@@ -59,8 +43,8 @@ class GitHubService:
             "url": repo_data["html_url"],
             "stars": repo_data.get("stargazers_count", 0),
             "forks": repo_data.get("forks_count", 0),
-            "topics": topics or [],
-            "is_featured": self._is_featured_repo(repo_data, topics or []),
+            "topics": topics,
+            "is_featured": self._is_featured_repo(repo_data, topics),
             "created_at": parse_utc(repo_data.get("created_at")),
             "updated_at": parse_utc(repo_data.get("updated_at")),
         }
@@ -114,24 +98,13 @@ class GitHubService:
 
             for repo in public_repos:
                 try:
-                    # Fetch topics for the repository
-                    topics = await self.fetch_repo_topics(repo["name"])
-
-                    # Transform the data
-                    project_data = self.transform_repo_data(repo, topics)
-
-                    # Check if project already exists
-                    existing_project = ProjectService.get_project_by_github_id(
-                        db, repo["id"]
+                    known = ProjectService.get_project_by_github_id(db, repo["id"])
+                    ProjectService.create_or_update_project(
+                        db, self.transform_repo_data(repo)
                     )
-
-                    if existing_project:
-                        # Update existing project
-                        ProjectService.create_or_update_project(db, project_data)
+                    if known:
                         updated_count += 1
                     else:
-                        # Create new project
-                        ProjectService.create_or_update_project(db, project_data)
                         created_count += 1
 
                 except Exception as e:

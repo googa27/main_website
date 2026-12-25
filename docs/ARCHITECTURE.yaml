@@ -22,7 +22,6 @@
     },
     "public_api_paths": [
       "apps/web/src/lib/content.ts",
-      "apps/web/src/lib/api.ts",
       "apps/api/app"
     ],
     "public_response_contracts": [
@@ -379,11 +378,11 @@
     },
     "contact_administration": {
       "issue": "https://github.com/googa27/main_website/issues/110",
-      "boundary": "FastAPI HTTPBearer dependency gates GET /api/contact/{id} and PUT /api/contact/{id}/read before database access. Public POST submission remains separate.",
+      "boundary": "FastAPI HTTPBearer dependency gates GET /api/contact/{id}, PUT /api/contact/{id}/read and POST /api/projects/sync before database access. Public POST submission remains separate.",
       "secret": "CONTACT_ADMIN_TOKEN is an optional Pydantic SecretStr; missing/empty/short/whitespace-only values fail closed. Operators configure a unique random server-only secret of at least 32 characters, HTTPS and rotation. No insecure default or reuse of SECRET_KEY.",
       "comparison": "Python secrets.compare_digest over UTF-8 bytes; no token logging or query-string credential.",
-      "scope": "Single-owner contact inbox authorization only; unrelated optional API authorization is not implied.",
-      "fitness_test": "apps/api/tests/test_contact_admin.py",
+      "scope": "Single-owner contact inbox and project sync authorization only; unrelated optional API authorization is not implied.",
+      "fitness_test": "apps/api/tests/test_contact_admin.py and apps/api/tests/test_project_sync.py",
       "sources": [
         "https://fastapi.tiangolo.com/reference/security/#fastapi.security.HTTPBearer",
         "https://docs.python.org/3/library/secrets.html#secrets.compare_digest"
@@ -895,7 +894,7 @@
           "deleting the React-folio source repository"
         ],
         "evidence": "docs/REACT_FOLIO_CONSOLIDATION.md and apps/web/src/lib/content.ts",
-        "adapter_boundary": "apps/web/src/lib/content.ts; optional dynamic API remains behind apps/web/src/lib/api.ts",
+        "adapter_boundary": "apps/web/src/lib/content.ts",
         "custom_code_reason": "repository-specific curation/redaction and one-way migration evidence are not a generic library feature"
       },
       {

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.contact_auth import require_contact_admin
 from app.core.database import get_db
 from app.models.database import Project as StoredProject
 from app.schemas.project import Project, ProjectList, ShowcaseResponse
@@ -186,7 +187,7 @@ async def get_project(
         raise HTTPException(status_code=500, detail=f"Internal server error: {e!s}")
 
 
-@router.post("/projects/sync")
+@router.post("/projects/sync", dependencies=[Depends(require_contact_admin)])
 async def sync_projects(db: Session = Depends(get_db)):
     """Sync projects from GitHub to database"""
     try:

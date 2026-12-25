@@ -41,10 +41,10 @@ class TestGitHubService:
             "forks_count": 5,
             "created_at": "2023-01-01T00:00:00Z",
             "updated_at": "2023-01-02T00:00:00Z",
+            "topics": ["python", "test"],
         }
 
-        topics = ["python", "test"]
-        transformed = service.transform_repo_data(repo_data, topics)
+        transformed = service.transform_repo_data(repo_data)
 
         assert transformed["github_id"] == 12345
         assert transformed["name"] == "test-project"

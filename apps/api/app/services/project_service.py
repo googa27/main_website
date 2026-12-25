@@ -3,7 +3,6 @@ import json
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
-from app.core.time import utc_now
 from app.models.database import Project
 
 
@@ -60,7 +59,6 @@ class ProjectService:
                         setattr(existing_project, key, json.dumps(value))
                     else:
                         setattr(existing_project, key, value)
-            existing_project.updated_at = utc_now()
             db.commit()
             return existing_project
         else:

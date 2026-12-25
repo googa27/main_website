@@ -16,7 +16,6 @@ class Settings(BaseSettings):
         "http://localhost:3003",
         "http://127.0.0.1:3003",
         "https://cristobalcortinez.com",
-        "https://*.vercel.app",
     ]
 
     # Database
@@ -33,6 +32,10 @@ class Settings(BaseSettings):
     # AI/OpenAI
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-3.5-turbo")
+
+    # Local LLM
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_DEFAULT_MODEL: str = "llama2:7b"
 
     # Email
     SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")

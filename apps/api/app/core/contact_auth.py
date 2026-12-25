@@ -1,4 +1,4 @@
-"""Fail-closed authorization for the optional contact inbox API."""
+"""Fail-closed authorization for the inbox and the project sync."""
 
 from secrets import compare_digest
 from typing import Annotated
@@ -16,13 +16,11 @@ async def require_contact_admin(
         HTTPAuthorizationCredentials | None, Depends(contact_bearer)
     ],
 ) -> None:
-    """Require a separately configured secret before any contact database access."""
+    """Require a separately configured secret before any database access."""
     configured = settings.CONTACT_ADMIN_TOKEN
     expected = configured.get_secret_value() if configured is not None else ""
     if len(expected) < 32 or not expected.strip():
-        raise HTTPException(
-            status_code=503, detail="Contact administration unavailable"
-        )
+        raise HTTPException(status_code=503, detail="Administration unavailable")
     supplied = credentials.credentials if credentials is not None else ""
     if not compare_digest(supplied.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(

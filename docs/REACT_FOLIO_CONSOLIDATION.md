@@ -42,7 +42,7 @@ The canonical site now renders from local typed content:
 3. `apps/web/src/lib/content.ts` typed public adapter ->
 4. static Next.js pages.
 
-`apps/web/next.config.ts` uses static export mode. `apps/web/src/lib/api.ts` remains only a compatibility shim over local curated projects plus a fail-closed contact method; public pages do not require the FastAPI backend.
+`apps/web/next.config.ts` uses static export mode. Public pages do not require the FastAPI backend.
 
 ## Original migration scope exclusions
 

@@ -66,7 +66,7 @@ def test_recorded_python_profile_versions_match_actual_declarations():
     "owner,patched,affected",
     [
         ("dev", "black==26.10.1", "black==26.5.1"),
-        ("dev", "pypdf==6.21.4", "pypdf==6.21.3"),
+        ("dev", "pypdf==7.2.0", "pypdf==7.0.0"),
         ("pdf", "pillow==13.0.0", "pillow==12.3.0"),
     ],
 )
@@ -80,7 +80,7 @@ def test_synchronized_insecure_profile_downgrades_fail(
 
 
 @pytest.mark.parametrize(
-    "pin", ["black==26.10.1", "pypdf==6.21.4", "pillow==13.0.0", "reportlab==5.1.0"]
+    "pin", ["black==26.10.1", "pypdf==7.2.0", "pillow==13.0.0", "reportlab==5.1.0"]
 )
 def test_optional_packages_cannot_be_duplicated_into_runtime(manifests: Path, pin: str):
     check_api_profiles()
@@ -100,7 +100,7 @@ def test_optional_packages_cannot_be_duplicated_into_runtime(manifests: Path, pi
     "patched,affected",
     [
         ("certifi==2026.10.18", "certifi==2026.7.22"),
-        ("filelock==4.2.1", "filelock==4.0.12"),
+        ("filelock==4.3.0", "filelock==4.2.1"),
     ],
 )
 def test_security_tool_advisory_boundary(patched: str, affected: str):

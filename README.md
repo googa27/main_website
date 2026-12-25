@@ -21,7 +21,7 @@ Portfolio monorepo for Cristóbal Cortinez Duhalde, split into a Next.js fronten
 The intended runtime split is simple:
 
 1. Browser requests the Next.js app in `apps/web`.
-2. The frontend can call `NEXT_PUBLIC_API_BASE_URL`, defaulting to `http://localhost:8000`.
+2. The pages are static. Only the optional download links on `/cv/preview` use `NEXT_PUBLIC_API_BASE_URL`.
 3. FastAPI in `apps/api` exposes `/api/*` routes.
 4. API services read/write database models, serve static CV data, sync public GitHub repositories, and call external services only when configured.
 
@@ -43,7 +43,6 @@ Important caveats:
 - Technical complexity is based on keyword hits in project name, description, and language. Keyword presence can overstate or understate real complexity.
 - GitHub metrics use stars, forks, and a watcher attribute when present; low public engagement does not mean low quality.
 - Recency favors recently updated repositories and can penalize stable or archived work.
-- The frontend currently has a schema mismatch: `apps/web/src/lib/api.ts` expects a `Project[]` with `title`, `summary`, `tags`, and `links`, while FastAPI returns a `ProjectList` object with `projects` and `total` containing `name`, `description`, `language`, `url`, `stars`, `forks`, `topics`, and `updated_at`.
 
 ## Implemented surfaces
 
@@ -57,8 +56,7 @@ Important caveats:
   - `/about`
   - `/projects`
   - `/contact`
-- `src/lib/api.ts` client helper for projects and contact submission.
-- Development fallback stub projects when API calls fail in dev mode.
+- `src/lib/content.ts` typed adapter over the checked-in public content.
 
 ### API (`apps/api`)
 
@@ -155,6 +153,8 @@ DATABASE_URL=
 SECRET_KEY=
 OPENAI_API_KEY=
 OPENAI_MODEL=
+OLLAMA_BASE_URL=
+OLLAMA_DEFAULT_MODEL=
 SMTP_HOST=
 SMTP_PORT=
 SMTP_USER=
@@ -288,17 +288,17 @@ No root `LICENSE` file is present in this clone. The API package metadata declar
 
 ### Optional contact administration
 
-Public contact submission remains anonymous. Reading a saved contact and marking it
-as read require `Authorization: Bearer <token>`. Configure `CONTACT_ADMIN_TOKEN`
+Public contact submission remains anonymous. Reading a saved contact, marking it
+as read and `POST /api/projects/sync` require `Authorization: Bearer <token>`. Configure `CONTACT_ADMIN_TOKEN`
 only on the API server using a unique cryptographically random secret of at least
 32 characters, stored in the deployment secret manager. Missing, empty, short or
-whitespace-only configuration disables both administrative routes (503); missing
+whitespace-only configuration disables these administrative routes (503); missing
 or incorrect credentials return 401 before database access.
 
 Use HTTPS for any remote API access. Never place this token in browser code, public
 Next.js environment variables, URL query strings, logs or source control. Rotate it
 by replacing the server-side secret and restarting the API. This single-owner
-boundary is scoped to the contact inbox; it does not provide user accounts, roles
+boundary is scoped to the contact inbox and the project sync; it does not provide user accounts, roles
 or authorization for unrelated optional API routes. `SECRET_KEY` is not reused.
 
 ## Public résumé exports

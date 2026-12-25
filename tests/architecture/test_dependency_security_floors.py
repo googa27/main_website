@@ -29,10 +29,10 @@ _SECURITY_MINIMUMS = {
         "pygments": "2.20.0",
         "httpx2": "2.12.0",
         "black": "26.10.1",
-        "pypdf": "6.21.4",
+        "pypdf": "7.2.0",
     },
     "pdf": {"pillow": "13.0.0"},
-    "security": {"certifi": "2026.10.18", "filelock": "4.2.1"},
+    "security": {"certifi": "2026.10.18", "filelock": "4.3.0"},
 }
 
 

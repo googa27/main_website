@@ -37,9 +37,7 @@ async def test_ollama_client_preserves_json_and_error_contracts(
     async with TestServer(application, host="127.0.0.1") as server:
         service = LocalAIService()
         service.ollama_base_url = str(server.make_url("")).rstrip("/")
-        answer = await service._call_ollama(
-            "Synthetic prompt", "synthetic-model", question="education"
-        )
+        answer = await service._call_ollama("Synthetic prompt", "synthetic-model")
         status = await service.check_ollama_status()
         if http_status == 200:
             assert answer == "Synthetic model answer"
@@ -50,7 +48,7 @@ async def test_ollama_client_preserves_json_and_error_contracts(
                 "base_url": service.ollama_base_url,
             }
         else:
-            assert answer == service._fallback_response("education")
+            assert answer is None
             assert status == {"status": "error", "message": "HTTP 503"}
 
     assert observed == [

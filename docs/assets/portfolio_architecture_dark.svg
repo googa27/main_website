@@ -28,8 +28,8 @@
   <text x="360" y="132" class="label">apps/web</text>
   <text x="360" y="162" class="body">Next.js 15 App Router + React 19</text>
   <text x="360" y="186" class="body">Tailwind CSS 4; static page content</text>
-  <text x="360" y="210" class="body">lib/api.ts can call NEXT_PUBLIC_API_BASE_URL</text>
-  <text x="360" y="234" class="small">Dev fallback returns stub projects with example URLs</text>
+  <text x="360" y="210" class="body">lib/content.ts: checked-in public content</text>
+  <text x="360" y="234" class="small">/cv/preview can link to API downloads</text>
 
   <rect x="735" y="88" width="360" height="206" class="panel api"/>
   <text x="765" y="125" class="label">apps/api FastAPI</text>

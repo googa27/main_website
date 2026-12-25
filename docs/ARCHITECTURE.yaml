@@ -22,7 +22,6 @@
     },
     "public_api_paths": [
       "apps/web/src/lib/content.ts",
-      "apps/web/src/lib/api.ts",
       "apps/api/app"
     ],
     "public_response_contracts": [
@@ -379,11 +378,11 @@
     },
     "contact_administration": {
       "issue": "https://github.com/googa27/main_website/issues/110",
-      "boundary": "FastAPI HTTPBearer dependency gates GET /api/contact/{id} and PUT /api/contact/{id}/read before database access. Public POST submission remains separate.",
+      "boundary": "FastAPI HTTPBearer dependency gates GET /api/contact/{id}, PUT /api/contact/{id}/read and POST /api/projects/sync before database access. Public POST submission remains separate.",
       "secret": "CONTACT_ADMIN_TOKEN is an optional Pydantic SecretStr; missing/empty/short/whitespace-only values fail closed. Operators configure a unique random server-only secret of at least 32 characters, HTTPS and rotation. No insecure default or reuse of SECRET_KEY.",
       "comparison": "Python secrets.compare_digest over UTF-8 bytes; no token logging or query-string credential.",
-      "scope": "Single-owner contact inbox authorization only; unrelated optional API authorization is not implied.",
-      "fitness_test": "apps/api/tests/test_contact_admin.py",
+      "scope": "Single-owner contact inbox and project sync authorization only; unrelated optional API authorization is not implied.",
+      "fitness_test": "apps/api/tests/test_contact_admin.py and apps/api/tests/test_project_sync.py",
       "sources": [
         "https://fastapi.tiangolo.com/reference/security/#fastapi.security.HTTPBearer",
         "https://docs.python.org/3/library/secrets.html#secrets.compare_digest"
@@ -895,7 +894,7 @@
           "deleting the React-folio source repository"
         ],
         "evidence": "docs/REACT_FOLIO_CONSOLIDATION.md and apps/web/src/lib/content.ts",
-        "adapter_boundary": "apps/web/src/lib/content.ts; optional dynamic API remains behind apps/web/src/lib/api.ts",
+        "adapter_boundary": "apps/web/src/lib/content.ts",
         "custom_code_reason": "repository-specific curation/redaction and one-way migration evidence are not a generic library feature"
       },
       {
@@ -1290,11 +1289,11 @@
       ],
       "selected_versions": {
         "black": "26.10.1",
-        "pypdf": "7.0.0",
+        "pypdf": "7.4.2",
         "reportlab": "5.1.0",
         "pillow": "13.0.0",
         "certifi": "2026.10.23",
-        "filelock": "4.2.1"
+        "filelock": "4.7.0"
       },
       "compatibility": "Python3.12 is supported by every selected release. ReportLab5.1.0 declares Python>=3.9,<4 and Pillow>=9.0.0 with no upper bound; Pillow13 requires Python>=3.11. Actual normal resolution/pip check and PDF generation/parsing remain required; metadata compatibility alone is insufficient.",
       "ownership": "Black/pypdf remain development-only; ReportLab/Pillow remain optional PDF dependencies. filelock stays in the independent security-tool cohort. certifi is constrained separately in runtime and the isolated auditor, while dev/PDF inherit runtime. The auditor must not mutate the API interpreter. aiohttp3.14.5 remains owned once by runtime.",
@@ -1302,12 +1301,12 @@
       "minimum_owner": "_SECURITY_MINIMUMS in tests/architecture/test_dependency_security_floors.py; tests/architecture/test_python_profile_security.py exercises real synchronized downgrades and the security-tool manifest/bootstrap include.",
       "reference_sources": [
         "https://pypi.org/pypi/black/26.10.1/json",
-        "https://pypi.org/pypi/pypdf/6.21.4/json",
-        "https://pypi.org/pypi/pypdf/7.0.0/json",
+        "https://pypi.org/pypi/pypdf/7.2.0/json",
+        "https://pypi.org/pypi/pypdf/7.4.2/json",
         "https://pypi.org/pypi/reportlab/5.1.0/json",
         "https://pypi.org/pypi/pillow/13.0.0/json",
         "https://pypi.org/pypi/certifi/2026.10.23/json",
-        "https://pypi.org/pypi/filelock/4.2.1/json"
+        "https://pypi.org/pypi/filelock/4.7.0/json"
       ],
       "license_review": "Black/filelock MIT; pypdf/ReportLab BSD; Pillow MIT-CMU; certifi MPL-2.0. Official release metadata and downloaded wheel hashes identify the reviewed artifacts.",
       "validation": "Fresh normal wheel[dev], wheel[pdf], wheel[dev,pdf] and isolated auditor installations; complete installed published-graph audits, manifest audits, pip check, API lint/format/types/tests, source-free CLI PDF output, actual PDF text/concurrency controls and direct image/cache/lock/CA behavior checks.",

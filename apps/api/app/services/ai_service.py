@@ -8,7 +8,9 @@ This service provides:
 """
 
 import logging
+import math
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 import aiohttp
@@ -25,15 +27,41 @@ from app.schemas.cv import CVProfile
 logger = logging.getLogger(__name__)
 
 
+def black_scholes_price(
+    *,
+    spot: float,
+    strike: float,
+    rate: float,
+    volatility: float,
+    time_to_expiry: float,
+    option_type: str,
+) -> float:
+    """Price a European option on an asset without dividends."""
+    if not all(map(math.isfinite, (spot, strike, rate, volatility, time_to_expiry))):
+        raise ValueError("option inputs must be finite")
+    if min(spot, strike, volatility, time_to_expiry) <= 0:
+        raise ValueError(
+            "spot_price, strike_price, volatility and time_to_expiry must be positive"
+        )
+    if option_type not in {"call", "put"}:
+        raise ValueError("option_type must be call or put")
+    sign = 1 if option_type == "call" else -1
+    deviation = volatility * math.sqrt(time_to_expiry)
+    discounted_strike = strike * math.exp(-rate * time_to_expiry)
+    d1 = math.log(spot / discounted_strike) / deviation + deviation / 2
+    cdf = NormalDist().cdf
+    return sign * (
+        spot * cdf(sign * d1) - discounted_strike * cdf(sign * (d1 - deviation))
+    )
+
+
 class LocalAIService:
     """Service for local AI capabilities using Ollama."""
 
     def __init__(self):
         """Initialize the local AI service."""
-        self.ollama_base_url = getattr(
-            settings, "OLLAMA_BASE_URL", "http://localhost:11434"
-        )
-        self.default_model = getattr(settings, "OLLAMA_DEFAULT_MODEL", "llama2:7b")
+        self.ollama_base_url = settings.OLLAMA_BASE_URL
+        self.default_model = settings.OLLAMA_DEFAULT_MODEL
         # This optional service uses the same public fixture as the CV endpoint.
         # Load at startup; restart the service after a checked-in profile refresh.
         profile_path = Path(__file__).resolve().parents[1] / "static/cv/cv_profile.json"
@@ -48,10 +76,8 @@ class LocalAIService:
             exclude={"personal_info": {"phone", "email", "profile_picture_url"}}
         )
 
-    async def _call_ollama(
-        self, prompt: str, model: str | None = None, *, question: str | None = None
-    ) -> str:
-        """Call Ollama API for text generation."""
+    async def _call_ollama(self, prompt: str, model: str | None = None) -> str | None:
+        """Return the model's text, or None when Ollama gives no answer."""
         if model is None:
             model = self.default_model
 
@@ -69,22 +95,14 @@ class LocalAIService:
                 ) as response:
                     if response.status == 200:
                         result = await response.json()
-                        return result.get(
-                            "response",
-                            "I apologize, but I could not generate a response.",
-                        )
-                    else:
-                        logger.error(f"Ollama API error: {response.status}")
-                        return self._fallback_response(
-                            question if question is not None else prompt
-                        )
+                        return result.get("response")
+                    logger.error(f"Ollama API error: {response.status}")
 
         except TimeoutError:
-            logger.warning("Ollama API timeout, using fallback")
-            return self._fallback_response(question if question is not None else prompt)
+            logger.warning("Ollama API timeout")
         except Exception as e:
             logger.error(f"Error calling Ollama: {e!s}")
-            return self._fallback_response(question if question is not None else prompt)
+        return None
 
     def _fallback_response(self, prompt: str) -> str:
         """Answer from the public profile when the local model is unavailable."""
@@ -123,21 +141,16 @@ class LocalAIService:
     async def chat_with_resume(
         self, message: str, conversation_history: list[ChatMessage] | None = None
     ) -> ChatResponse:
-        """Chat with AI about resume and experience using local LLM."""
-        try:
-            # Build context from conversation history
-            context = self.cv_context
-            if conversation_history:
-                recent_context = "\n".join(
-                    [
-                        f"User: {msg.message}\nAssistant: {msg.response}"
-                        for msg in conversation_history[-3:]
-                    ]
-                )
-                context += f"\n\nRecent conversation:\n{recent_context}"
+        """Answer from the local LLM, or from the public profile without it."""
+        context = self.cv_context
+        if conversation_history:
+            recent_context = "\n".join(
+                f"User: {msg.message}\nAssistant: {msg.response}"
+                for msg in conversation_history[-3:]
+            )
+            context += f"\n\nRecent conversation:\n{recent_context}"
 
-            # Create prompt for the LLM
-            prompt = f"""You are an AI assistant helping people learn about Cristobal Cortinez Duhalde's background and experience. 
+        prompt = f"""You are an AI assistant helping people learn about Cristobal Cortinez Duhalde's background and experience. 
 
 Context about Cristobal:
 {context}
@@ -148,22 +161,18 @@ Please provide a helpful, accurate response based on Cristobal's background. Be 
 
 Response:"""
 
-            # Get response from Ollama
-            response = await self._call_ollama(prompt, question=message)
-
+        answer = await self._call_ollama(prompt)
+        if answer and (text := answer.strip()):
             return ChatResponse(
-                message=response.strip(),
+                message=text,
                 confidence=0.85,
                 sources=["resume", "experience", "projects", "local_llm"],
             )
-
-        except Exception as e:
-            logger.error(f"Error in chat_with_resume: {e!s}")
-            return ChatResponse(
-                message=self._fallback_response(message),
-                confidence=0.7,
-                sources=["resume", "fallback"],
-            )
+        return ChatResponse(
+            message=self._fallback_response(message),
+            confidence=0.7,
+            sources=["resume", "fallback"],
+        )
 
     async def make_prediction(
         self, input_data: dict, model_type: str
@@ -185,24 +194,20 @@ Response:"""
                 explanation = "Binary classification based on feature sum"
 
             elif model_type == "financial_option":
-                # Simple option pricing simulation
-                spot_price = input_data.get("spot_price", 100)
-                strike_price = input_data.get("strike_price", 100)
-                volatility = input_data.get("volatility", 0.2)
-                time_to_expiry = input_data.get("time_to_expiry", 1.0)
-
-                # Simplified Black-Scholes approximation
-                if spot_price > strike_price:
-                    prediction = max(spot_price - strike_price, 0) * (
-                        1 + volatility * time_to_expiry
-                    )
-                else:
-                    prediction = max(strike_price - spot_price, 0) * (
-                        1 + volatility * time_to_expiry
-                    )
-
-                confidence = 0.82
-                explanation = "Simplified option pricing model based on Black-Scholes approximation"
+                option_type = input_data.get("option_type", "call")
+                prediction = black_scholes_price(
+                    spot=input_data.get("spot_price", 100),
+                    strike=input_data.get("strike_price", 100),
+                    rate=input_data.get("risk_free_rate", 0.0),
+                    volatility=input_data.get("volatility", 0.2),
+                    time_to_expiry=input_data.get("time_to_expiry", 1.0),
+                    option_type=option_type,
+                )
+                confidence = 1.0
+                explanation = (
+                    f"Black-Scholes price of a European {option_type} without "
+                    "dividends; exact only under the model's assumptions"
+                )
 
             else:
                 prediction = "unknown"
